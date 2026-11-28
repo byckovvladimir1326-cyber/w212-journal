@@ -1,0 +1,2285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="W212 Бортжурнал" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Mercedes-Benz W212 E200 — Бортовой журнал</title>
+  <style>
+    :root {
+      --bg-0: #070a10;
+      --bg-1: #0d121d;
+      --bg-2: #131b2b;
+      --bg-card: rgba(17, 24, 39, 0.88);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(59, 130, 246, 0.45);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --accent: #3b82f6;
+      --accent-2: #60a5fa;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --radius-xl: 22px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 10px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at top, #131c31 0%, var(--bg-0) 62%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Splash screen */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: linear-gradient(175deg, #090e1a 0%, #05070c 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(24px + var(--safe-top)) 20px calc(28px + var(--safe-bottom));
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    #splash-screen.hidden {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+
+    .splash-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+      width: fit-content;
+    }
+
+    .splash-hero {
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .splash-photo-wrap {
+      position: relative;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      aspect-ratio: 16 / 10;
+      background: #0d1322;
+    }
+
+    .splash-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .splash-photo-caption {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 28px 16px 14px;
+      background: linear-gradient(to top, rgba(5, 8, 15, 0.92), transparent);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .splash-greeting {
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .splash-sub {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 6px 0 0;
+    }
+
+    .splash-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-track {
+      height: 4px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 35%;
+      background: linear-gradient(90deg, var(--accent), #38bdf8);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* App container */
+    .app-shell {
+      max-width: 540px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: calc(88px + var(--safe-bottom));
+    }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: rgba(9, 13, 22, 0.84);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + var(--safe-top)) 14px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mileage-pill {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .mileage-pill:active {
+      transform: scale(0.99);
+    }
+
+    .mileage-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      display: block;
+    }
+
+    .mileage-value {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .scan-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+      white-space: nowrap;
+    }
+
+    .scan-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Main content */
+    main {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 2px 0 0;
+    }
+
+    /* Car hero card */
+    .car-card {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .car-visual {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #0b101b;
+    }
+
+    .car-visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .car-overlay-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(7, 10, 16, 0.75);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12px;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    .icon-circle-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(7, 10, 16, 0.75);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .car-meta-bar {
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .plate-box {
+      background: #fff;
+      color: #090d16;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      border: 1.5px solid #cbd5e1;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    .plate-box span {
+      display: block;
+      font-size: 9px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    /* Stats & Grid */
+    .stats-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stats-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .mini-box {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+    }
+
+    .mini-label {
+      font-size: 11px;
+      color: var(--muted);
+      display: block;
+    }
+
+    .mini-val {
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 3px;
+      display: block;
+    }
+
+    /* Alert banner */
+    .alert-box {
+      border-radius: 16px;
+      padding: 12px 14px;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.11);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .alert-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fca5a5;
+    }
+
+    .alert-desc {
+      font-size: 12px;
+      color: #fecaca;
+      margin-top: 2px;
+    }
+
+    /* Wear / Maintenance scales */
+    .scale-item {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .scale-item.featured {
+      border-color: rgba(59, 130, 246, 0.48);
+      background: linear-gradient(180deg, rgba(30, 58, 138, 0.24), rgba(19, 27, 43, 0.95));
+    }
+
+    .scale-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .scale-name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .scale-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .scale-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .gradient-bar-wrap {
+      position: relative;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981 0%, #84cc16 38%, #f59e0b 68%, #ef4444 100%);
+      overflow: visible;
+      margin: 4px 0;
+    }
+
+    .gradient-cover {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(9, 13, 22, 0.82);
+      border-top-right-radius: 999px;
+      border-bottom-right-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .gradient-marker {
+      position: absolute;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #090d16;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+      transform: translate(-50%, -50%);
+      transition: left 0.35s ease;
+      z-index: 2;
+    }
+
+    .scale-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .badge-status {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* Lists & records */
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .entry-card {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .entry-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .entry-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .entry-price {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-2);
+      white-space: nowrap;
+    }
+
+    .entry-sub {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .entry-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .tag {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(148, 163, 184, 0.12);
+      color: #cbd5e1;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: var(--bg-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--muted);
+      font-size: 13px;
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+    }
+
+    /* Bottom 5-tab navigation */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      background: rgba(9, 13, 22, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border);
+      padding: 6px 6px calc(8px + var(--safe-bottom));
+    }
+
+    .bottom-nav-inner {
+      max-width: 540px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2px;
+    }
+
+    .nav-btn {
+      position: relative;
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      border-radius: 12px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: #fff;
+      background: rgba(59, 130, 246, 0.16);
+    }
+
+    .nav-icon {
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    .nav-dot {
+      position: absolute;
+      top: 4px;
+      right: 18px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--bad);
+    }
+
+    /* Modal / Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(2, 6, 15, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 540px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #0f1624;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      border: 1px solid var(--border);
+      padding: 18px 16px calc(24px + var(--safe-bottom));
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      background: var(--bg-1);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .form-textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(82px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 120;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .subtabs {
+      display: flex;
+      gap: 6px;
+      background: var(--bg-1);
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .subtab {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 8px 6px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .subtab.active {
+      background: var(--bg-2);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <!-- Splash Screen -->
+  <div id="splash-screen">
+    <div class="splash-badge">
+      <span>●</span> Mercedes-Benz E200 • W212
+    </div>
+
+    <div class="splash-hero">
+      <div class="splash-photo-wrap">
+        <img id="splash-car-img" alt="Mercedes-Benz W212 E200" />
+        <div class="splash-photo-caption">
+          <div>
+            <div style="font-size:12px;color:#93c5fd;font-weight:600;">ЛИЧНЫЙ БОРТЖУРНАЛ</div>
+            <div style="font-size:15px;font-weight:700;">W212 E200 • M271 EVO</div>
+          </div>
+          <div class="plate-box">Р 797 ХА<span>93 RUS</span></div>
+        </div>
+      </div>
+
+      <div>
+        <h1 class="splash-greeting">Добро пожаловать, мой хозяин</h1>
+        <p class="splash-sub">Подготавливаю данные об обслуживании, пробеге и запчастях…</p>
+      </div>
+    </div>
+
+    <div class="splash-footer">
+      <div class="progress-track">
+        <div id="splash-progress" class="progress-fill"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--dim);">
+        <span>Локальное защищённое хранилище</span>
+        <span id="splash-pct">35%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <button class="mileage-pill" onclick="openMileageModal()" title="Нажмите, чтобы обновить пробег">
+      <div>
+        <span class="mileage-label">Текущий пробег</span>
+        <span id="top-mileage-val" class="mileage-value">Внести пробег</span>
+      </div>
+      <span style="font-size:12px;color:var(--accent-2);font-weight:600;">Изменить ✎</span>
+    </button>
+
+    <button class="scan-btn" onclick="openScanModal()">
+      <span>📷</span>
+      <span>Скан / Чек</span>
+    </button>
+  </header>
+
+  <!-- Main Content -->
+  <main id="app-content"></main>
+
+  <!-- 5-Tab Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Основная навигация">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+        <span class="nav-icon">🚘</span>
+        <span>Главная</span>
+      </button>
+      <button class="nav-btn" data-tab="mileage" onclick="switchTab('mileage')">
+        <span id="dot-mileage" class="nav-dot" style="display:none;"></span>
+        <span class="nav-icon">📊</span>
+        <span>Пробег и ТО</span>
+      </button>
+      <button class="nav-btn" data-tab="service" onclick="switchTab('service')">
+        <span class="nav-icon">🔧</span>
+        <span>Сервис</span>
+      </button>
+      <button class="nav-btn" data-tab="parts" onclick="switchTab('parts')">
+        <span class="nav-icon">⚙️</span>
+        <span>Запчасти</span>
+      </button>
+      <button class="nav-btn" data-tab="journal" onclick="switchTab('journal')">
+        <span class="nav-icon">📋</span>
+        <span>Нюансы</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal Container -->
+  <div id="modal-backdrop" class="modal-backdrop" onclick="handleBackdropClick(event)">
+    <div id="modal-sheet" class="modal-sheet"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Hidden photo input -->
+  <input id="car-photo-input" type="file" accept="image/*" style="display:none;" onchange="handleCarPhotoChange(event)" />
+
+  <script>
+    // Default clean illustration SVG of a white W212 sedan (can be replaced by user's photo)
+    const DEFAULT_W212_SVG = `data:image/svg+xml;utf8,` + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#111b30"/>
+            <stop offset="100%" stop-color="#070a12"/>
+          </linearGradient>
+          <linearGradient id="bodyWhite" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="65%" stop-color="#e2e8f0"/>
+            <stop offset="100%" stop-color="#94a3b8"/>
+          </linearGradient>
+          <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1e293b"/>
+            <stop offset="100%" stop-color="#090d16"/>
+          </linearGradient>
+        </defs>
+        <rect width="960" height="600" fill="url(#bg)"/>
+        <ellipse cx="480" cy="465" rx="355" ry="44" fill="rgba(59,130,246,0.16)"/>
+        <ellipse cx="480" cy="462" rx="310" ry="26" fill="rgba(0,0,0,0.65)"/>
+
+        <!-- Cabin & Roof -->
+        <path d="M275 305 L355 205 C375 185 405 178 445 178 L605 178 C640 178 668 192 692 220 L755 305 Z" fill="#cbd5e1"/>
+        <path d="M298 298 L366 214 C382 196 406 190 442 190 L598 190 C628 190 652 202 674 226 L732 298 Z" fill="url(#glass)"/>
+        <!-- Roof rails / pillars -->
+        <line x1="485" y1="190" x2="472" y2="298" stroke="#0f172a" stroke-width="8"/>
+
+        <!-- Main W212 Body -->
+        <path d="M145 352 C145 322 168 302 205 298 L335 288 L765 292 C805 295 832 315 836 346 L838 408 C838 422 826 432 810 432 L746 432 C742 384 702 350 654 350 C606 350 566 384 562 432 L362 432 C358 384 318 350 270 350 C222 350 182 384 178 432 L156 432 C145 432 140 422 140 408 Z" fill="url(#bodyWhite)"/>
+
+        <!-- Character crease -->
+        <path d="M180 342 L815 338" stroke="#64748b" stroke-width="2.5" opacity="0.55"/>
+
+        <!-- Front Grille & Hood Star -->
+        <rect x="168" y="316" width="56" height="44" rx="8" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/>
+        <line x1="205" y1="298" x2="205" y2="282" stroke="#e2e8f0" stroke-width="3"/>
+        <circle cx="205" cy="279" r="5" fill="none" stroke="#f8fafc" stroke-width="2"/>
+
+        <!-- Headlight -->
+        <path d="M152 318 C164 310 176 312 182 324 L178 340 L150 338 Z" fill="#dbeafe" opacity="0.9"/>
+
+        <!-- Rear Taillight -->
+        <path d="M812 314 L834 316 L834 344 L808 342 Z" fill="#ef4444" opacity="0.85"/>
+
+        <!-- Front Wheel -->
+        <circle cx="270" cy="432" r="68" fill="#090d16" stroke="#334155" stroke-width="4"/>
+        <circle cx="270" cy="432" r="45" fill="#1e293b"/>
+        <circle cx="270" cy="432" r="14" fill="#94a3b8"/>
+        <g stroke="#cbd5e1" stroke-width="6" stroke-linecap="round">
+          <line x1="270" y1="392" x2="270" y2="472"/>
+          <line x1="235" y1="412" x2="305" y2="452"/>
+          <line x1="305" y1="412" x2="235" y2="452"/>
+        </g>
+
+        <!-- Rear Wheel -->
+        <circle cx="654" cy="432" r="68" fill="#090d16" stroke="#334155" stroke-width="4"/>
+        <circle cx="654" cy="432" r="45" fill="#1e293b"/>
+        <circle cx="654" cy="432" r="14" fill="#94a3b8"/>
+        <g stroke="#cbd5e1" stroke-width="6" stroke-linecap="round">
+          <line x1="654" y1="392" x2="654" y2="472"/>
+          <line x1="619" y1="412" x2="689" y2="452"/>
+          <line x1="689" y1="412" x2="619" y2="452"/>
+        </g>
+
+        <text x="480" y="538" fill="#94a3b8" font-family="sans-serif" font-size="20" text-anchor="middle" letter-spacing="4">MERCEDES-BENZ W212 E200</text>
+      </svg>
+    `);
+
+    const STORAGE_KEY = "w212_personal_journal_v1";
+
+    const DEFAULT_STATE = {
+      carPhoto: DEFAULT_W212_SVG,
+      currentMileage: null, // User enters manually
+      activeTab: "home",
+      journalSubtab: "issues", // issues | plan | specs
+      scales: [
+        // Main oil scale at the top
+        {
+          id: "oil_engine",
+          group: "main",
+          name: "Масло ДВС (M271 EVO)",
+          subtitle: "Допуск MB 229.5 • Рекомендуемый интервал",
+          intervalKm: 7500,
+          lastServiceKm: null,
+          manualWearPct: 0,
+          mode: "mileage", // 'mileage' | 'manual'
+          unit: "км"
+        },
+        // All technical fluids
+        {
+          id: "fluid_atf",
+          group: "fluids",
+          name: "Масло АКПП (7G-Tronic Plus)",
+          subtitle: "Допуск MB 236.15 • Полная / частичная замена",
+          intervalKm: 60000,
+          lastServiceKm: null,
+          manualWearPct: 25,
+          mode: "mileage",
+          unit: "км"
+        },
+        {
+          id: "fluid_brake",
+          group: "fluids",
+          name: "Тормозная жидкость (DOT 4+)",
+          subtitle: "Допуск MB 331.0 • Контроль влаги и ресурса",
+          intervalKm: 40000,
+          lastServiceKm: null,
+          manualWearPct: 35,
+          mode: "mileage",
+          unit: "км"
+        },
+        {
+          id: "fluid_coolant",
+          group: "fluids",
+          name: "Антифриз системы охлаждения",
+          subtitle: "Допуск MB 325.0 / 326.0 • Концентрат / готовый",
+          intervalKm: 60000,
+          lastServiceKm: null,
+          manualWearPct: 20,
+          mode: "mileage",
+          unit: "км"
+        },
+        {
+          id: "fluid_diff",
+          group: "fluids",
+          name: "Масло в заднем редукторе",
+          subtitle: "Редуктор заднего моста W212",
+          intervalKm: 60000,
+          lastServiceKm: null,
+          manualWearPct: 30,
+          mode: "mileage",
+          unit: "км"
+        },
+        {
+          id: "fluid_steering",
+          group: "fluids",
+          name: "Жидкость ГУР / системы рулевого",
+          subtitle: "Контроль уровня и чистоты",
+          intervalKm: 60000,
+          lastServiceKm: null,
+          manualWearPct: 20,
+          mode: "mileage",
+          unit: "км"
+        },
+        // Spark plugs & brakes
+        {
+          id: "pads_brakes",
+          group: "wear",
+          name: "Тормозные колодки",
+          subtitle: "Подходят к замене — проверьте остаток накладок",
+          intervalKm: 35000,
+          lastServiceKm: null,
+          manualWearPct: 90,
+          mode: "manual", // Marked as approaching replacement right away
+          unit: "км"
+        },
+        {
+          id: "discs_brakes",
+          group: "wear",
+          name: "Тормозные диски",
+          subtitle: "Контроль минимальной толщины и выработки",
+          intervalKm: 70000,
+          lastServiceKm: null,
+          manualWearPct: 55,
+          mode: "mileage",
+          unit: "км"
+        },
+        {
+          id: "spark_plugs",
+          group: "wear",
+          name: "Свечи зажигания",
+          subtitle: "Мотор M271 EVO • Контроль зазора и нагара",
+          intervalKm: 30000,
+          lastServiceKm: null,
+          manualWearPct: 40,
+          mode: "mileage",
+          unit: "км"
+        }
+      ],
+      services: [],
+      parts: [],
+      issues: [
+        {
+          id: "iss-pads",
+          title: "Заменить тормозные колодки",
+          detail: "По шкале подходят к замене — запланировать осмотр и замену в ближайшее время.",
+          priority: "Высокий",
+          date: new Date().toISOString().slice(0, 10)
+        }
+      ],
+      servicePlan: [
+        {
+          id: "plan-pads",
+          task: "Осмотр и замена тормозных колодок",
+          estCost: 0,
+          note: "Внести актуальный ценник после подбора запчастей"
+        }
+      ],
+      specs: [
+        {
+          id: "spec-1",
+          title: "Двигатель M271 EVO",
+          note: "Следить за состоянием ГРМ, фазовращателей и вентиляции картера; менять масло чаще заводского интервала."
+        },
+        {
+          id: "spec-2",
+          title: "Интервал замены масла",
+          note: "Ручная настройка в разделе «Пробег и ТО» — можно выставить под свой стиль езды (например, 6 000–8 000 км)."
+        }
+      ]
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          scales: Array.isArray(parsed.scales) && parsed.scales.length
+            ? parsed.scales
+            : structuredClone(DEFAULT_STATE.scales)
+        };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast("Не удалось сохранить в память браузера");
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function formatRub(num) {
+      const n = Number(num) || 0;
+      return n.toLocaleString("ru-RU") + " ₽";
+    }
+
+    function formatKm(num) {
+      if (num === null || num === undefined || num === "" || Number.isNaN(Number(num))) {
+        return null;
+      }
+      return Number(num).toLocaleString("ru-RU") + " км";
+    }
+
+    // Calculate wear percentage (0 = fresh green, 100 = replacement due red)
+    function getScaleMetrics(scale) {
+      let pct = 0;
+      let remainingKm = null;
+      let elapsedKm = null;
+
+      if (scale.mode === "manual") {
+        pct = Math.max(0, Math.min(100, Number(scale.manualWearPct) || 0));
+      } else {
+        const interval = Math.max(1000, Number(scale.intervalKm) || 7500);
+        if (state.currentMileage !== null && scale.lastServiceKm !== null) {
+          elapsedKm = Math.max(0, Number(state.currentMileage) - Number(scale.lastServiceKm));
+          remainingKm = interval - elapsedKm;
+          pct = Math.max(0, Math.min(100, (elapsedKm / interval) * 100));
+        } else if (state.currentMileage !== null) {
+          // If mileage is entered, show progress within current interval cycle
+          elapsedKm = Number(state.currentMileage) % interval;
+          remainingKm = interval - elapsedKm;
+          pct = Math.max(0, Math.min(100, (elapsedKm / interval) * 100));
+        } else {
+          pct = Math.max(0, Math.min(100, Number(scale.manualWearPct) || 0));
+        }
+      }
+
+      let statusText = "Норма";
+      let badgeBg = "rgba(16, 185, 129, 0.16)";
+      let badgeColor = "#6ee7b7";
+
+      if (pct >= 85) {
+        statusText = "Подходит к замене";
+        badgeBg = "rgba(239, 68, 68, 0.2)";
+        badgeColor = "#fca5a5";
+      } else if (pct >= 60) {
+        statusText = "Внимание";
+        badgeBg = "rgba(245, 158, 11, 0.2)";
+        badgeColor = "#fcd34d";
+      }
+
+      return {
+        pct: Math.round(pct),
+        remainingKm,
+        elapsedKm,
+        statusText,
+        badgeBg,
+        badgeColor
+      };
+    }
+
+    function updateHeaderAndBadges() {
+      const topMileage = document.getElementById("top-mileage-val");
+      const kmFormatted = formatKm(state.currentMileage);
+      topMileage.textContent = kmFormatted ? kmFormatted : "Внести пробег";
+
+      const urgentScale = state.scales.find((s) => getScaleMetrics(s).pct >= 85);
+      const dot = document.getElementById("dot-mileage");
+      if (dot) dot.style.display = urgentScale ? "block" : "none";
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      saveState();
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function render() {
+      updateHeaderAndBadges();
+      const container = document.getElementById("app-content");
+
+      if (state.activeTab === "home") {
+        container.innerHTML = renderHome();
+      } else if (state.activeTab === "mileage") {
+        container.innerHTML = renderMileageAndTO();
+      } else if (state.activeTab === "service") {
+        container.innerHTML = renderService();
+      } else if (state.activeTab === "parts") {
+        container.innerHTML = renderParts();
+      } else if (state.activeTab === "journal") {
+        container.innerHTML = renderJournal();
+      }
+    }
+
+    function getTotals() {
+      const serviceTotal = state.services.reduce((sum, item) => sum + (Number(item.totalCost) || 0), 0);
+      const partsTotal = state.parts.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+      return {
+        serviceTotal,
+        partsTotal,
+        grandTotal: serviceTotal + partsTotal
+      };
+    }
+
+    function renderHome() {
+      const totals = getTotals();
+      const oilScale = state.scales.find((s) => s.id === "oil_engine");
+      const oilMetrics = getScaleMetrics(oilScale);
+      const urgentScales = state.scales.filter((s) => getScaleMetrics(s).pct >= 85);
+
+      return `
+        <section class="card car-card">
+          <div class="car-visual">
+            <img src="${state.carPhoto}" alt="Mercedes-Benz W212 E200" />
+            <div class="car-overlay-top">
+              <div class="chip"><span>✦</span> Mercedes-Benz W212 E200</div>
+              <button class="icon-circle-btn" onclick="triggerPhotoUpload()" title="Загрузить фото автомобиля">📷</button>
+            </div>
+          </div>
+          <div class="car-meta-bar">
+            <div>
+              <div style="font-size:15px;font-weight:700;">E200 • Кузов W212</div>
+              <div style="font-size:12px;color:var(--muted);">
+                Пробег: <strong style="color:#fff;">${formatKm(state.currentMileage) || "не указан"}</strong>
+              </div>
+            </div>
+            <div class="plate-box">Р 797 ХА<span>93 RUS</span></div>
+          </div>
+        </section>
+
+        ${urgentScales.length ? `
+          <div class="alert-box" onclick="switchTab('mileage')">
+            <div>
+              <div class="alert-title">⚠ Требуют внимания (${urgentScales.length})</div>
+              <div class="alert-desc">
+                ${urgentScales.map((s) => `${s.name} — ${getScaleMetrics(s).pct}%`).join(" • ")}
+              </div>
+            </div>
+            <span style="color:#fca5a5;font-weight:700;">→</span>
+          </div>
+        ` : ""}
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Затраты на автомобиль</h2>
+              <p class="card-sub">Автоматический подсчёт по всем разделам</p>
+            </div>
+          </div>
+          <div class="mini-box" style="margin-bottom:10px;">
+            <span class="mini-label">Всего потрачено</span>
+            <span class="mini-val" style="font-size:22px;color:#fff;">${formatRub(totals.grandTotal)}</span>
+          </div>
+          <div class="stats-2">
+            <div class="mini-box">
+              <span class="mini-label">Сервис и работы</span>
+              <span class="mini-val">${formatRub(totals.serviceTotal)}</span>
+            </div>
+            <div class="mini-box">
+              <span class="mini-label">Запчасти</span>
+              <span class="mini-val">${formatRub(totals.partsTotal)}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Главный контроль — Масло ДВС</h2>
+              <p class="card-sub">Интервал: ${(Number(oilScale.intervalKm) || 7500).toLocaleString("ru-RU")} км</p>
+            </div>
+            <span class="badge-status" style="background:${oilMetrics.badgeBg};color:${oilMetrics.badgeColor};">
+              ${oilMetrics.statusText}
+            </span>
+          </div>
+          ${renderScaleBarHtml(oilScale, oilMetrics)}
+          <div style="margin-top:12px;">
+            <button class="btn-secondary" style="width:100%;" onclick="switchTab('mileage')">
+              Открыть все шкалы жидкостей, свечей и тормозов →
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderScaleBarHtml(scale, metrics) {
+      const pct = metrics.pct;
+      return `
+        <div class="gradient-bar-wrap">
+          <div class="gradient-cover" style="width:${Math.max(0, 100 - pct)}%;"></div>
+          <div class="gradient-marker" style="left:${pct}%;"></div>
+        </div>
+        <div class="scale-bottom">
+          <span style="color:var(--muted);">Износ / ресурс: <strong style="color:#fff;">${pct}%</strong></span>
+          <span style="color:var(--muted);">
+            ${metrics.remainingKm !== null
+              ? `До замены: <strong style="color:#fff;">${metrics.remainingKm.toLocaleString("ru-RU")} км</strong>`
+              : `Интервал: <strong style="color:#fff;">${Number(scale.intervalKm).toLocaleString("ru-RU")} км</strong>`}
+          </span>
+        </div>
+      `;
+    }
+
+    function renderScaleCard(scale, isFeatured = false) {
+      const m = getScaleMetrics(scale);
+      return `
+        <div class="scale-item ${isFeatured ? "featured" : ""}">
+          <div class="scale-top">
+            <div>
+              <div class="scale-name">${isFeatured ? "★ " : ""}${escapeHtml(scale.name)}</div>
+              <div class="scale-meta">${escapeHtml(scale.subtitle)} • Рамка: ${Number(scale.intervalKm).toLocaleString("ru-RU")} км</div>
+            </div>
+            <div class="scale-actions">
+              <span class="badge-status" style="background:${m.badgeBg};color:${m.badgeColor};">${m.statusText}</span>
+              <button class="btn-ghost" onclick="openScaleModal('${scale.id}')" title="Настроить рамку и износ">⚙</button>
+            </div>
+          </div>
+          ${renderScaleBarHtml(scale, m)}
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px;">
+            <span style="font-size:11px;color:var(--dim);">
+              ${scale.mode === "manual" ? "Ручной режим шкалы" : "Расчёт от пробега"}
+              ${scale.lastServiceKm !== null ? ` • Посл. отметка: ${Number(scale.lastServiceKm).toLocaleString("ru-RU")} км` : ""}
+            </span>
+            <button class="btn-ghost" onclick="resetScaleNow('${scale.id}')">Сбросить (0%)</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMileageAndTO() {
+      const mainOil = state.scales.find((s) => s.id === "oil_engine");
+      const fluids = state.scales.filter((s) => s.group === "fluids");
+      const wearItems = state.scales.filter((s) => s.group === "wear");
+
+      return `
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Замена масла ДВС (Главное)</h2>
+              <p class="card-sub">При изменении пробега шкала сдвигается от зелёного к красному</p>
+            </div>
+            <button class="btn-ghost" onclick="openMileageModal()">Пробег ✎</button>
+          </div>
+          ${renderScaleCard(mainOil, true)}
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Тормозная система и свечи</h2>
+              <p class="card-sub">Колодки, диски и свечи зажигания с ручной корректировкой</p>
+            </div>
+          </div>
+          <div class="item-list">
+            ${wearItems.map((s) => renderScaleCard(s, false)).join("")}
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Все технические жидкости</h2>
+              <p class="card-sub">Нажимайте ⚙ на любой шкале, чтобы задать рамку вручную</p>
+            </div>
+          </div>
+          <div class="item-list">
+            ${fluids.map((s) => renderScaleCard(s, false)).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderService() {
+      const totals = getTotals();
+      return `
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Сервис и технический состав</h2>
+              <p class="card-sub">Итого на сервис: <strong>${formatRub(totals.serviceTotal)}</strong></p>
+            </div>
+            <button class="btn-secondary" onclick="openServiceModal()">+ Запись</button>
+          </div>
+
+          ${state.services.length ? `
+            <div class="item-list">
+              ${state.services.map((srv) => `
+                <div class="entry-card">
+                  <div class="entry-top">
+                    <div>
+                      <div class="entry-title">${escapeHtml(srv.shop || "Автосервис")}</div>
+                      <div class="entry-sub">Дата: ${escapeHtml(srv.date || "—")} ${srv.mileage ? `• Пробег: ${Number(srv.mileage).toLocaleString("ru-RU")} км` : ""}</div>
+                    </div>
+                    <div class="entry-price">${formatRub(srv.totalCost)}</div>
+                  </div>
+                  <div class="entry-sub" style="color:var(--text);">${escapeHtml(srv.works || "")}</div>
+                  <div class="entry-tags">
+                    ${srv.workCost ? `<span class="tag">Работы: ${formatRub(srv.workCost)}</span>` : ""}
+                    ${srv.partsCost ? `<span class="tag">Материалы: ${formatRub(srv.partsCost)}</span>` : ""}
+                  </div>
+                  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+                    <button class="btn-ghost" onclick="openServiceModal('${srv.id}')">Изменить</button>
+                    <button class="btn-danger" onclick="deleteService('${srv.id}')">Удалить</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          ` : `
+            <div class="empty-state">
+              Записей по сервису пока нет. Нажмите <strong>+ Запись</strong> или отсканируйте заказ-наряд через кнопку <strong>Скан / Чек</strong> вверху.
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    function renderParts() {
+      const totals = getTotals();
+      return `
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Купленные запчасти</h2>
+              <p class="card-sub">Итого на запчасти: <strong>${formatRub(totals.partsTotal)}</strong></p>
+            </div>
+            <button class="btn-secondary" onclick="openPartModal()">+ Деталь</button>
+          </div>
+
+          ${state.parts.length ? `
+            <div class="item-list">
+              ${state.parts.map((pt) => `
+                <div class="entry-card">
+                  <div class="entry-top">
+                    <div>
+                      <div class="entry-title">${escapeHtml(pt.name)}</div>
+                      <div class="entry-sub">Фирма: <strong>${escapeHtml(pt.brand || "Не указана")}</strong> • Дата: ${escapeHtml(pt.date || "—")}</div>
+                    </div>
+                    <div class="entry-price">${formatRub(pt.price)}</div>
+                  </div>
+                  <div class="entry-tags">
+                    <span class="tag">Качество: ${escapeHtml(pt.quality || "Хорошее")}</span>
+                    ${pt.sku ? `<span class="tag">Арт.: ${escapeHtml(pt.sku)}</span>` : ""}
+                  </div>
+                  ${pt.note ? `<div class="entry-sub">${escapeHtml(pt.note)}</div>` : ""}
+                  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+                    <button class="btn-ghost" onclick="openPartModal('${pt.id}')">Изменить</button>
+                    <button class="btn-danger" onclick="deletePart('${pt.id}')">Удалить</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          ` : `
+            <div class="empty-state">
+              Список запчастей пуст. Добавьте деталь вручную или загрузите чек / заказ-наряд.
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    function renderJournal() {
+      const sub = state.journalSubtab || "issues";
+      return `
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Неисправности, план и нюансы</h2>
+              <p class="card-sub">Что беспокоит, что сделать в сервисе и особенности авто</p>
+            </div>
+          </div>
+
+          <div class="subtabs">
+            <button class="subtab ${sub === "issues" ? "active" : ""}" onclick="setJournalSubtab('issues')">
+              Неисправности (${state.issues.length})
+            </button>
+            <button class="subtab ${sub === "plan" ? "active" : ""}" onclick="setJournalSubtab('plan')">
+              План в сервис (${state.servicePlan.length})
+            </button>
+            <button class="subtab ${sub === "specs" ? "active" : ""}" onclick="setJournalSubtab('specs')">
+              Особенности (${state.specs.length})
+            </button>
+          </div>
+
+          ${sub === "issues" ? renderIssuesTab() : ""}
+          ${sub === "plan" ? renderPlanTab() : ""}
+          ${sub === "specs" ? renderSpecsTab() : ""}
+        </section>
+      `;
+    }
+
+    function setJournalSubtab(sub) {
+      state.journalSubtab = sub;
+      saveState();
+      render();
+    }
+
+    function renderIssuesTab() {
+      return `
+        <div style="margin-bottom:12px;">
+          <button class="btn-secondary" style="width:100%;" onclick="openIssueModal()">+ Добавить неисправность / нюанс</button>
+        </div>
+        ${state.issues.length ? `
+          <div class="item-list">
+            ${state.issues.map((item) => `
+              <div class="entry-card">
+                <div class="entry-top">
+                  <div class="entry-title">${escapeHtml(item.title)}</div>
+                  <span class="tag">${escapeHtml(item.priority || "Средний")}</span>
+                </div>
+                <div class="entry-sub">${escapeHtml(item.detail || "")}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+                  <span style="font-size:11px;color:var(--dim);">${escapeHtml(item.date || "")}</span>
+                  <button class="btn-danger" onclick="deleteIssue('${item.id}')">Удалить</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        ` : `<div class="empty-state">Активных неисправностей не отмечено.</div>`}
+      `;
+    }
+
+    function renderPlanTab() {
+      const totalPlanned = state.servicePlan.reduce((s, p) => s + (Number(p.estCost) || 0), 0);
+      return `
+        <div class="mini-box" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
+          <span class="mini-label">Примерный бюджет визита</span>
+          <strong style="font-size:15px;">${formatRub(totalPlanned)}</strong>
+        </div>
+        <div style="margin-bottom:12px;">
+          <button class="btn-secondary" style="width:100%;" onclick="openPlanModal()">+ Добавить пункт в план визита</button>
+        </div>
+        ${state.servicePlan.length ? `
+          <div class="item-list">
+            ${state.servicePlan.map((p) => `
+              <div class="entry-card">
+                <div class="entry-top">
+                  <div class="entry-title">${escapeHtml(p.task)}</div>
+                  <div class="entry-price">${Number(p.estCost) ? formatRub(p.estCost) : "Уточняется"}</div>
+                </div>
+                ${p.note ? `<div class="entry-sub">${escapeHtml(p.note)}</div>` : ""}
+                <div style="display:flex;justify-content:flex-end;margin-top:4px;">
+                  <button class="btn-danger" onclick="deletePlan('${p.id}')">Выполнено / Удалить</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        ` : `<div class="empty-state">План визита в сервис пуст.</div>`}
+      `;
+    }
+
+    function renderSpecsTab() {
+      return `
+        <div style="margin-bottom:12px;">
+          <button class="btn-secondary" style="width:100%;" onclick="openSpecModal()">+ Добавить техническую особенность</button>
+        </div>
+        <div class="item-list">
+          ${state.specs.map((sp) => `
+            <div class="entry-card">
+              <div class="entry-top">
+                <div class="entry-title">${escapeHtml(sp.title)}</div>
+                <button class="btn-danger" onclick="deleteSpec('${sp.id}')">Удалить</button>
+              </div>
+              <div class="entry-sub">${escapeHtml(sp.note)}</div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    // Modals & Actions
+    function openModal(html) {
+      const sheet = document.getElementById("modal-sheet");
+      sheet.innerHTML = html;
+      document.getElementById("modal-backdrop").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modal-backdrop").classList.remove("open");
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target.id === "modal-backdrop") closeModal();
+    }
+
+    function openMileageModal() {
+      const current = state.currentMileage !== null ? state.currentMileage : "";
+      openModal(`
+        <div class="modal-head">
+          <h3 class="modal-title">Текущий пробег авто</h3>
+          <button class="btn-ghost" onclick="closeModal()">✕</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Введите актуальный пробег (км)</label>
+          <input id="inp-mileage" class="form-input" type="number" inputmode="numeric" placeholder="Например: 145200" value="${current}" />
+        </div>
+        <button class="btn-primary" onclick="saveMileage()">Сохранить и пересчитать шкалы</button>
+      `);
+      setTimeout(() => document.getElementById("inp-mileage")?.focus(), 80);
+    }
+
+    function saveMileage() {
+      const raw = document.getElementById("inp-mileage").value.trim();
+      if (!raw || Number(raw) < 0) {
+        showToast("Введите корректный пробег");
+        return;
+      }
+      state.currentMileage = Math.round(Number(raw));
+      saveState();
+      closeModal();
+      render();
+      showToast("Пробег обновлён: " + state.currentMileage.toLocaleString("ru-RU") + " км");
+    }
+
+    function openScaleModal(scaleId) {
+      const scale = state.scales.find((s) => s.id === scaleId);
+      if (!scale) return;
+      const m = getScaleMetrics(scale);
+
+      openModal(`
+        <div class="modal-head">
+          <h3 class="modal-title">${escapeHtml(scale.name)}</h3>
+          <button class="btn-ghost" onclick="closeModal()">✕</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Рамка замены (интервал в км, вводится вручную)</label>
+          <input id="inp-scale-interval" class="form-input" type="number" inputmode="numeric" value="${scale.intervalKm}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Режим отображения шкалы</label>
+          <select id="inp-scale-mode" class="form-select" onchange="toggleScaleModeInputs()">
+            <option value="mileage" ${scale.mode === "mileage" ? "selected" : ""}>По пробегу автомобиля</option>
+            <option value="manual" ${scale.mode === "manual" ? "selected" : ""}>Вручную процентом износа (0–100%)</option>
+          </select>
+        </div>
+        <div id="box-manual-wear" class="form-group" style="${scale.mode === "manual" ? "" : "display:none;"}">
+          <label class="form-label">Текущий уровень износа: <strong id="lbl-manual-pct">${m.pct}%</strong></label>
+          <input id="inp-scale-wear" type="range" min="0" max="100" value="${m.pct}" style="width:100%;" oninput="document.getElementById('lbl-manual-pct').textContent = this.value + '%'" />
+        </div>
+        <div id="box-last-km" class="form-group" style="${scale.mode === "mileage" ? "" : "display:none;"}">
+          <label class="form-label">Пробег при последней замене (необязательно)</label>
+          <input id="inp-scale-lastkm" class="form-input" type="number" inputmode="numeric" placeholder="Например: 140000" value="${scale.lastServiceKm ?? ""}" />
+        </div>
+        <button class="btn-primary" onclick="saveScaleSettings('${scale.id}')">Сохранить настройки шкалы</button>
+      `);
+    }
+
+    function toggleScaleModeInputs() {
+      const mode = document.getElementById("inp-scale-mode").value;
+      document.getElementById("box-manual-wear").style.display = mode === "manual" ? "block" : "none";
+      document.getElementById("box-last-km").style.display = mode === "mileage" ? "block" : "none";
+    }
+
+    function saveScaleSettings(scaleId) {
+      const scale = state.scales.find((s) => s.id === scaleId);
+      if (!scale) return;
+      const interval = Math.max(500, Number(document.getElementById("inp-scale-interval").value) || scale.intervalKm);
+      const mode = document.getElementById("inp-scale-mode").value;
+      const wearVal = Number(document.getElementById("inp-scale-wear")?.value ?? scale.manualWearPct);
+      const lastKmRaw = document.getElementById("inp-scale-lastkm")?.value.trim();
+
+      scale.intervalKm = interval;
+      scale.mode = mode;
+      scale.manualWearPct = Math.max(0, Math.min(100, wearVal));
+      scale.lastServiceKm = lastKmRaw !== "" ? Number(lastKmRaw) : null;
+
+      saveState();
+      closeModal();
+      render();
+      showToast("Настройки шкалы сохранены");
+    }
+
+    function resetScaleNow(scaleId) {
+      const scale = state.scales.find((s) => s.id === scaleId);
+      if (!scale) return;
+      scale.manualWearPct = 0;
+      if (state.currentMileage !== null) {
+        scale.lastServiceKm = state.currentMileage;
+      }
+      saveState();
+      render();
+      showToast("Шкала сброшена в зелёную зону (0%)");
+    }
+
+    // Smart document scanner modal (supports receipt or work order photo + intelligent routing)
+    function openScanModal() {
+      const today = new Date().toISOString().slice(0, 10);
+      openModal(`
+        <div class="modal-head">
+          <h3 class="modal-title">Сканирование чека или заказ-наряда</h3>
+          <button class="btn-ghost" onclick="closeModal()">✕</button>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:0;">
+          Загрузите фото чека или заказ-наряда из сервиса — приложение определит тип документа, разложит данные и позволит всё проверить и исправить перед сохранением.
+        </p>
+
+        <div class="form-group">
+          <label class="form-label">Фото чека / заказ-наряда</label>
+          <input id="scan-file" class="form-input" type="file" accept="image/*" onchange="handleScanFilePreview(event)" />
+          <img id="scan-preview-img" style="display:none;width:100%;max-height:170px;object-fit:cover;border-radius:12px;margin-top:8px;border:1px solid var(--border);" alt="Предпросмотр документа" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Тип документа (распознаётся автоматически или выбирается вручную)</label>
+          <select id="scan-doc-type" class="form-select" onchange="switchScanFields()">
+            <option value="work_order">Заказ-наряд (Сервис + запчасти)</option>
+            <option value="part_receipt">Чек на покупку запчастей</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Текст с документа / комментарий для автозаполнения</label>
+          <textarea id="scan-ocr-text" class="form-textarea" placeholder="Например: Заказ-наряд №412, Мерседес Сервис, замена колодок и масла ДВС, 14500 руб..."></textarea>
+          <button type="button" class="btn-secondary" style="margin-top:6px;width:100%;" onclick="parseDocumentText()">
+            Распознать и заполнить поля
+          </button>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+
+        <div id="scan-form-fields">
+          <div class="form-group">
+            <label class="form-label">Дата</label>
+            <input id="scan-date" class="form-input" type="date" value="${today}" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" id="scan-title-label">Сервис / Название</label>
+            <input id="scan-title" class="form-input" type="text" placeholder="Например: Профильный сервис MB" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" id="scan-desc-label">Выполненные работы / Детали</label>
+            <input id="scan-desc" class="form-input" type="text" placeholder="Что сделано или какая деталь куплена" />
+          </div>
+          <div class="stats-2">
+            <div class="form-group">
+              <label class="form-label">Сумма (₽)</label>
+              <input id="scan-amount" class="form-input" type="number" inputmode="numeric" placeholder="0" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Фирма / Качество</label>
+              <input id="scan-extra" class="form-input" type="text" placeholder="Например: ATE / Отлично" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Сбросить шкалу ТО после сохранения?</label>
+            <select id="scan-reset-scale" class="form-select">
+              <option value="">Не сбрасывать</option>
+              ${state.scales.map((s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+
+        <button class="btn-primary" onclick="saveScannedDocument()">Сохранить в нужный раздел</button>
+      `);
+    }
+
+    function handleScanFilePreview(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = document.getElementById("scan-preview-img");
+        if (img) {
+          img.src = reader.result;
+          img.style.display = "block";
+        }
+        // Smart filename hint if text box is empty
+        const textBox = document.getElementById("scan-ocr-text");
+        if (textBox && !textBox.value.trim()) {
+          textBox.value = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ");
+          parseDocumentText();
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function switchScanFields() {
+      const type = document.getElementById("scan-doc-type").value;
+      const titleLbl = document.getElementById("scan-title-label");
+      const descLbl = document.getElementById("scan-desc-label");
+      if (type === "work_order") {
+        titleLbl.textContent = "Автосервис";
+        descLbl.textContent = "Перечень выполненных работ";
+      } else {
+        titleLbl.textContent = "Название запчасти";
+        descLbl.textContent = "Артикул / комментарий";
+      }
+    }
+
+    function parseDocumentText() {
+      const raw = (document.getElementById("scan-ocr-text")?.value || "").trim();
+      if (!raw) {
+        showToast("Введите или вставьте текст документа");
+        return;
+      }
+      const lower = raw.toLowerCase();
+
+      // Detect whether it's a work order or parts receipt
+      const isWorkOrder = /заказ[\s-]*наряд|сто|сервис|работ|диагностик|замен|сход|развал/.test(lower);
+      const docTypeSelect = document.getElementById("scan-doc-type");
+      docTypeSelect.value = isWorkOrder ? "work_order" : "part_receipt";
+      switchScanFields();
+
+      // Extract first number that looks like a price
+      const numMatch = raw.match(/(\d[\d\s]{1,8})(?:\s*(?:руб|₽|р))?/i);
+      if (numMatch) {
+        const cleanNum = Number(numMatch[1].replace(/\s+/g, ""));
+        if (!Number.isNaN(cleanNum) && cleanNum > 0) {
+          document.getElementById("scan-amount").value = cleanNum;
+        }
+      }
+
+      if (isWorkOrder) {
+        document.getElementById("scan-title").value = "Автосервис (по заказ-наряду)";
+        document.getElementById("scan-desc").value = raw;
+      } else {
+        document.getElementById("scan-title").value = raw.split(",")[0].slice(0, 60);
+        document.getElementById("scan-desc").value = raw;
+      }
+
+      // Suggest resetting scale if keywords match
+      const resetSelect = document.getElementById("scan-reset-scale");
+      if (/масл/.test(lower) && !/акпп|редуктор|гур/.test(lower)) {
+        resetSelect.value = "oil_engine";
+      } else if (/колодк/.test(lower)) {
+        resetSelect.value = "pads_brakes";
+      } else if (/диск/.test(lower)) {
+        resetSelect.value = "discs_brakes";
+      } else if (/свеч/.test(lower)) {
+        resetSelect.value = "spark_plugs";
+      }
+
+      showToast("Данные разложены по полям — проверьте перед сохранением");
+    }
+
+    function saveScannedDocument() {
+      const type = document.getElementById("scan-doc-type").value;
+      const date = document.getElementById("scan-date").value || new Date().toISOString().slice(0, 10);
+      const title = document.getElementById("scan-title").value.trim();
+      const desc = document.getElementById("scan-desc").value.trim();
+      const amount = Number(document.getElementById("scan-amount").value) || 0;
+      const extra = document.getElementById("scan-extra").value.trim();
+      const resetScaleId = document.getElementById("scan-reset-scale").value;
+
+      if (!title && !desc) {
+        showToast("Заполните название или описание");
+        return;
+      }
+
+      if (type === "work_order") {
+        state.services.unshift({
+          id: "srv-" + Date.now(),
+          shop: title || "Заказ-наряд",
+          date,
+          mileage: state.currentMileage,
+          works: desc || title,
+          workCost: amount,
+          partsCost: 0,
+          totalCost: amount
+        });
+        state.activeTab = "service";
+      } else {
+        const parts = extra.split("/").map((s) => s.trim());
+        state.parts.unshift({
+          id: "pt-" + Date.now(),
+          name: title || desc,
+          brand: parts[0] || "",
+          quality: parts[1] || "Хорошее",
+          sku: "",
+          date,
+          price: amount,
+          note: desc
+        });
+        state.activeTab = "parts";
+      }
+
+      if (resetScaleId) {
+        const sc = state.scales.find((s) => s.id === resetScaleId);
+        if (sc) {
+          sc.manualWearPct = 0;
+          if (state.currentMileage !== null) sc.lastServiceKm = state.currentMileage;
+        }
+      }
+
+      saveState();
+      closeModal();
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === state.activeTab));
+      render();
+      showToast("Документ сохранён");
+    }
+
+    // Service CRUD
+    function openServiceModal(editId = null) {
+      const existing = editId ? state.services.find((s) => s.id === editId) : null;
+      const today = new Date().toISOString().slice(0, 10);
+
+      openModal(`
+        <div class="modal-head">
+          <h3 class="modal-title">${existing ? "Редактировать запись сервиса" : "Новая запись сервиса"}</h3>
+          <button class="btn-ghost" onclick="closeModal()">✕</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Автосервис / Место работ</label>
+          <input id="srv-shop" class="form-input" type="text" value="${escapeAttr(existing?.shop || "")}" placeholder="Например: Спецсервис MB" />
+        </div>
+        <div class="stats-2">
+          <div class="form-group">
+            <label class="form-label">Дата</label>
+            <input id="srv-date" class="form-input" type="date" value="${escapeAttr(existing?.date || today)}" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Пробег (км)</label>
+            <input id="srv-km" class="form-input" type="number" inputmode="numeric" value="${existing?.mileage ?? (state.currentMileage ?? "")}" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Выполненные работы и технический состав</label>
+          <textarea id="srv-works" class="form-textarea" placeholder="Что делали, какие жидкости/узлы обслуживали">${escapeHtml(existing?.works || "")}</textarea>
+        </div>
+        <div class="stats-2">
+          <div class="form-group">
+            <label class="form-label">Стоимость работ (₽)</label>
+            <input id="srv-work-cost" class="form-input" type="number" inputmode="numeric" value="${existing?.workCost ?? ""}" placeholder="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Материалы / расходники (₽)</label>
+            <input id="srv-parts-cost" class="form-input" type="number" inputmode="numeric" value="${existing?.partsCost ?? ""}" placeholder="0" />
+          </div>
+        </div>
+        <button class="btn-primary" onclick="saveService('${editId || ""}')">Сохранить</button>
+      `);
+    }
+
+    function saveService(editId) {
+      const shop = document.getElementById("srv-shop").value.trim() || "Сервис";
+      const date = document.getElementById("srv-date").value;
+      const kmVal = document.getElementById("srv-km").value.trim();
+      const works = document.getElementById("srv-works").value.trim();
+      const workCost = Number(document.getElementById("srv-work-cost").value) || 0;
+      const partsCost = Number(document.getElementById("srv-parts-cost").value) || 0;
+      const totalCost = workCost + partsCost;
+
+      if (editId) {
+        const idx = state.services.findIndex((s) => s.id === editId);
+        if (idx !== -1) {
+          state.services[idx] = {
+            ...state.services[idx],
+            shop,
+            date,
+            mileage: kmVal ? Number(kmVal) : null,
+            works,
+            workCost,
+            partsCost,
+            totalCost
+          };
+        }
+      } else {
+        state.services.unshift({
+          id: "srv-" + Date.now(),
+          shop,
+          date,
+          mileage: kmVal ? Number(kmVal) : null,
+          works,
+          workCost,
+          partsCost,
+          totalCost
+        });
+      }
+
+      saveState();
+      closeModal();
+      render();
+      showToast("Запись сервиса сохранена");
+    }
+
+    function deleteService(id) {
+      state.services = state.services.filter((s) => s.id !== id);
+      saveState();
+      render();
+      showToast("Запись удалена");
+    }
+
+    // Parts CRUD
+    function openPartModal(editId = null) {
+      const existing = editId ? state.parts.find((p) => p.id === editId) : null;
+      const today = new Date().toISOString().slice(0, 10);
+
+      openModal(`
+        <div class="modal-head">
+          <h3 class="modal-title">${existing ? "Редактировать запчасть" : "Новая запчасть"}</h3>
+          <button class="btn-ghost" onclick="closeModal()">✕</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Наименование детали</label>
+          <input id="pt-name" class="form-input" type="text" value="${escapeAttr(existing?.name || "")}" placeholder="Например: Передние тормозные колодки" />
+        </div>
+        <div class="stats-2">
+          <div class="form-group">
+            <label class="form-label">Фирма / Бренд</label>
+            <input id="pt-brand" class="form-input" type="text" value="${escapeAttr(existing?.brand || "")}" placeholder="Например: ATE, Bosch, MB" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Оценка качества</label>
+            <select id="pt-quality" class="form-select">
+              ${["Оригинал", "Отличное", "Хорошее", "Среднее", "Не брать"].map((q) =>
+                `<option value="${q}" ${(existing?.quality || "Хорошее") === q ? "selected" : ""}>${q}</option>`
+              ).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="stats-2">
+          <div class="form-group">
+            <label class="form-label">Ценник (₽)</label>
+            <input id="pt-price" class="form-input" type="number" inputmode="numeric" value="${existing?.price ?? ""}" placeholder="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Дата покупки</label>
+            <input id="pt-date" class="form-input" type="date" value="${escapeAttr(existing?.date || today)}" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Артикул / Заметка</label>
+          <input id="pt-note" class="form-input" type="text" value="${escapeAttr(existing?.note || "")}" placeholder="Артикул или комментарий" />
+        </div>
+        <button class="btn-primary" onclick="savePart('${editId || ""}')">Сохранить деталь</button>
+      `);
+    }
+
+    function savePart(editId) {
+      const name = document.getElementById("pt-name").value.trim();
+      if (!name) {
+        showToast("Укажите наименование запчасти");
+        return;
+      }
+      const brand = document.getElementById("pt-brand").value.trim();
+      const quality = document.getElementById("pt-quality").value;
+      const price = Number(document.getElementById("pt-price").value) || 0;
+      const date = document.getElementById("pt-date").value;
+      const note = document.getElementById("pt-note").value.trim();
+
+      if (editId) {
+        const idx = state.parts.findIndex((p) => p.id === editId);
+        if (idx !== -1) {
+          state.parts[idx] = { ...state.parts[idx], name, brand, quality, price, date, note };
+        }
+      } else {
+        state.parts.unshift({ id: "pt-" + Date.now(), name, brand, quality, price, date, note });
+      }
+
+      saveState();
+      closeModal();
+      render();
+      showToast("Запчасть сохранена");
+    }
+
+    function deletePart(id) {
+      state.parts = state.parts.filter((p) => p.id !== id);
+      saveState();
+      render();
+      showToast("Запчасть удалена");
+    }
+
+    // Issues, Plan & Specs modals
+    function openIssueModal() {
+      openModal(`
+        <div class="modal-head">
+          <h3 class="modal-title">Новая неисправность / нюанс</h3>
+          <button class="btn-ghost" onclick="closeModal()">✕</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Что беспокоит или замечено</label>
+          <input id="iss-title" class="form-input" type="text" placeholder="Например: Лёгкий стук на кочках" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Приоритет</label>
+          <select id="iss-prio" class="form-select">
+            <option value="Высокий">Высокий</option>
+            <option value="Средний" selected>Средний</option>
+            <option value="Низкий">Низкий</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Подробности</label>
+          <textarea id="iss-detail" class="form-textarea" placeholder="При каких условиях проявляется, что важно не забыть"></textarea>
+        </div>
+        <button class="btn-primary" onclick="saveIssue()">Добавить</button>
+      `);
+    }
+
+    function saveIssue() {
+      const title = document.getElementById("iss-title").value.trim();
+      if (!title) {
+        showToast("Введите описание неисправности");
+        return;
+      }
+      state.issues.unshift({
+        id: "iss-" + Date.now(),
+        title,
+        priority: document.getElementById("iss-prio").value,
+        detail: document.getElementById("iss-detail").value.trim(),
+        date: new Date().toISOString().slice(0, 10)
+      });
+      saveState();
+      closeModal();
+      render();
+      showToast("Добавлено в неисправности");
+    }
+
+    function deleteIssue(id) {
+      state.issues = state.issues.filter((i) => i.id !== id);
+      saveState();
+      render();
+    }
+
+    function openPlanModal() {
+      openModal(`
+        <div class="modal-head">
+          <h3 class="modal-title">Пункт плана визита в сервис</h3>
+          <button class="btn-ghost" onclick="closeModal()">✕</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Что необходимо сделать</label>
+          <input id="pl-task" class="form-input" type="text" placeholder="Например: Компьютерная диагностика и замена колодок" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Примерная стоимость (₽)</label>
+          <input id="pl-cost" class="form-input" type="number" inputmode="numeric" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Заметка</label>
+          <input id="pl-note" class="form-input" type="text" placeholder="Детали или пожелания мастеру" />
+        </div>
+        <button class="btn-primary" onclick="savePlan()">Добавить в план</button>
+      `);
+    }
+
+    function savePlan() {
+      const task = document.getElementById("pl-task").value.trim();
+      if (!task) {
+        showToast("Укажите задачу");
+        return;
+      }
+      state.servicePlan.unshift({
+        id: "pl-" + Date.now(),
+        task,
+        estCost: Number(document.getElementById("pl-cost").value) || 0,
+        note: document.getElementById("pl-note").value.trim()
+      });
+      saveState();
+      closeModal();
+      render();
+      showToast("Добавлено в план визита");
+    }
+
+    function deletePlan(id) {
+      state.servicePlan = state.servicePlan.filter((p) => p.id !== id);
+      saveState();
+      render();
+    }
+
+    function openSpecModal() {
+      openModal(`
+        <div class="modal-head">
+          <h3 class="modal-title">Техническая особенность авто</h3>
+          <button class="btn-ghost" onclick="closeModal()">✕</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Заголовок / Узел</label>
+          <input id="sp-title" class="form-input" type="text" placeholder="Например: Объём масла / Нюанс по кузову" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Заметка</label>
+          <textarea id="sp-note" class="form-textarea" placeholder="Важная особенность конкретного автомобиля"></textarea>
+        </div>
+        <button class="btn-primary" onclick="saveSpec()">Сохранить</button>
+      `);
+    }
+
+    function saveSpec() {
+      const title = document.getElementById("sp-title").value.trim();
+      const note = document.getElementById("sp-note").value.trim();
+      if (!title && !note) {
+        showToast("Заполните особенность");
+        return;
+      }
+      state.specs.unshift({ id: "sp-" + Date.now(), title: title || "Особенность", note });
+      saveState();
+      closeModal();
+      render();
+      showToast("Особенность сохранена");
+    }
+
+    function deleteSpec(id) {
+      state.specs = state.specs.filter((s) => s.id !== id);
+      saveState();
+      render();
+    }
+
+    // Car photo upload
+    function triggerPhotoUpload() {
+      document.getElementById("car-photo-input").click();
+    }
+
+    function handleCarPhotoChange(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.carPhoto = reader.result;
+        document.getElementById("splash-car-img").src = state.carPhoto;
+        saveState();
+        render();
+        showToast("Фото автомобиля обновлено");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    // Boot sequence + PWA Service Worker registration
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("splash-car-img").src = state.carPhoto;
+      render();
+
+      const fill = document.getElementById("splash-progress");
+      const pct = document.getElementById("splash-pct");
+      setTimeout(() => { fill.style.width = "75%"; pct.textContent = "75%"; }, 180);
+      setTimeout(() => { fill.style.width = "100%"; pct.textContent = "100%"; }, 450);
+      setTimeout(() => {
+        document.getElementById("splash-screen").classList.add("hidden");
+      }, 750);
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
